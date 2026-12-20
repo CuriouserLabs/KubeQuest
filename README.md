@@ -83,6 +83,9 @@ write **only** their own `users/{uid}` document; everything else is denied.
 
 ### 2. Configure and run locally
 
+Needs **Node.js 24.12 or later on the 24.x line** (`engines.node` in
+`package.json`): every Firebase 13 package requires it.
+
 ```bash
 # install dependencies
 npm install

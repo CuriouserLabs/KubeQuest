@@ -9,30 +9,122 @@ service cloud.firestore {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
 
-    // Kubetopia (the game at play.kubequest.org) keeps its save-games in a
-    // separate collection so it can never collide with study-plan data.
-    // Same rule: each player owns exactly their own document.
+    // ---------------------------------------------------------------------
+    // Kubetopia (the game at play.kubequest.org)
+    //
+    // The rules below check who writes and what they write. Scores are still
+    // reported by the browser, so a player can claim a score that passes
+    // these checks; replaying runs on a server is the fix for that.
+    //
+    // KEEP IN STEP WITH THE GAME: these numbers change whenever Kubetopia
+    // adds a mission or changes one's points or par time. A mission's
+    // maximum score is its objective points + 2 x its parTicks.
+    // Kubetopia's `npm test` checks them against its reference copy in
+    // docs/firestore-rules.md, so update both together.
+    // ---------------------------------------------------------------------
+
+    // Missions per track.
+    function kubetopiaTrackMissions() {
+      return {'cka': 7, 'ckad': 5};
+    }
+    // Highest possible total score per track (sum of each mission's maximum).
+    function kubetopiaTrackMaxScore() {
+      return {'cka': 9190, 'ckad': 6940};
+    }
+    // Every mission id, across both tracks.
+    function kubetopiaMissionIds() {
+      return [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+    }
+
+    function isKubetopiaTrack(track) {
+      return track in ['cka', 'ckad'];
+    }
+    function isIntIn(v, lo, hi) {
+      return v is int && v >= lo && v <= hi;
+    }
+    // A progress map holds at most one key per mission.
+    function isMissionMap(m) {
+      return m is map && m.size() <= kubetopiaMissionIds().size();
+    }
+
+    // Cloud save, written by `saveCloudProgress` with merge, so these checks
+    // apply to the merged document.
+    function isValidKubetopiaSave(d) {
+      return d.keys().hasOnly(['unlocked', 'bestScores', 'stars', 'bestTimes', 'cleanClears', 'updatedAt'])
+        && d.get('unlocked', 1) is int
+        && isMissionMap(d.get('bestScores', {}))
+        && isMissionMap(d.get('stars', {}))
+        && isMissionMap(d.get('bestTimes', {}))
+        && isMissionMap(d.get('cleanClears', {}))
+        && d.get('updatedAt', request.time) is timestamp;
+    }
+
+    // One finished mission, written by `recordCampaignRun`.
+    function isValidKubetopiaRun(d) {
+      let keys = ['track', 'levelId', 'levelSlug', 'missionNumber', 'score', 'stars',
+                  'timeTicks', 'hintsUsed', 'cleanClear', 'commandLog', 'completedAt'];
+      return d.keys().hasAll(keys) && d.keys().hasOnly(keys)
+        && isKubetopiaTrack(d.track)
+        && d.levelId in kubetopiaMissionIds()
+        && d.levelSlug is string && d.levelSlug.size() <= 100
+        && isIntIn(d.missionNumber, 1, kubetopiaTrackMissions()[d.track])
+        && d.score is int && d.score >= 0
+        && isIntIn(d.stars, 0, 3)
+        && d.timeTicks is int && d.timeTicks >= 0
+        && d.hintsUsed is int && d.hintsUsed >= 0
+        && d.cleanClear is bool
+        && d.commandLog is list && d.commandLog.size() <= 500 // MAX_LOGGED_COMMANDS
+        && d.completedAt == request.time;
+    }
+
+    // A player's public standing, written by `recordCampaignRun` with merge.
+    function isValidKubetopiaEntry(boardId, uid, d) {
+      let keys = ['uid', 'displayName', 'photoURL', 'track', 'missionsCleared', 'totalStars',
+                  'totalScore', 'totalTimeTicks', 'cleanClears', 'updatedAt'];
+      return d.keys().hasAll(keys) && d.keys().hasOnly(keys)
+        && d.uid == uid
+        && isKubetopiaTrack(d.track)
+        && boardId == 'campaign_' + d.track
+        && d.displayName is string && d.displayName.size() >= 1 && d.displayName.size() <= 60
+        && (d.photoURL == null
+            || (d.photoURL is string && d.photoURL.size() <= 2048
+                && d.photoURL.matches('https://lh3[.]googleusercontent[.]com/.*')))
+        && isIntIn(d.missionsCleared, 0, kubetopiaTrackMissions()[d.track])
+        && isIntIn(d.totalStars, 0, 3 * kubetopiaTrackMissions()[d.track])
+        && isIntIn(d.cleanClears, 0, d.missionsCleared)
+        && isIntIn(d.totalScore, 0, kubetopiaTrackMaxScore()[d.track])
+        && d.totalTimeTicks is int && d.totalTimeTicks >= 0
+        && d.updatedAt == request.time;
+    }
+
+    // Kubetopia keeps its save-games in a separate collection so it can
+    // never collide with study-plan data. Each player owns exactly their own
+    // document.
     match /kubetopia/{uid} {
-      allow read, write: if request.auth != null && request.auth.uid == uid;
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+                            && isValidKubetopiaSave(request.resource.data);
     }
 
     // Kubetopia campaign run history: private to its owner. Runs are
     // append-only from the client (nobody can edit or read anyone else's).
     match /kubetopia_campaign_runs/{uid}/runs/{runId} {
       allow read: if request.auth != null && request.auth.uid == uid;
-      allow create: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid
+                    && isValidKubetopiaRun(request.resource.data);
       allow update, delete: if false;
     }
 
     // Kubetopia campaign leaderboards: world-readable (signed in or not).
-    // Each player may write ONLY their own entry, and the entry's uid must
-    // match them. Campaign scores are client-attested for now; competitive
-    // modes will move to an API-only verified write path later.
+    // Each player may write ONLY their own entry, in the shape above.
+    // Campaign scores are client-attested for now; competitive modes will
+    // move to an API-only verified write path later.
     match /kubetopia_leaderboards/{boardId}/entries/{uid} {
       allow read: if true;
-      allow write: if request.auth != null
-                   && request.auth.uid == uid
-                   && request.resource.data.uid == uid;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null
+                            && request.auth.uid == uid
+                            && isValidKubetopiaEntry(boardId, uid, request.resource.data);
     }
     match /kubetopia_leaderboards/{boardId} {
       allow read: if true;

@@ -68,6 +68,14 @@ incremented exactly once per new user and exposes no individual data.
 Security rules ([firestore.rules](firestore.rules)) allow each user to read and
 write **only** their own `users/{uid}` document; everything else is denied.
 
+The same Firebase project also backs **Kubetopia** (play.kubequest.org), so
+`firestore.rules` holds its rules too: each player's own save and run history,
+and the public campaign leaderboards. Those rules check the shape of every
+write, with limits (missions per track, maximum scores, mission ids) that
+must change whenever Kubetopia adds or retunes a mission. Kubetopia's
+`npm test` checks its reference copy (`docs/firestore-rules.md`) against its
+missions; update both files together.
+
 ## Setup
 
 ### 1. Create the Firebase project
@@ -145,6 +153,7 @@ Authentication → Settings → Authorized domains if it isn't already.
 | `npm run build` | Type-check (`tsc`) then production build to `dist/` |
 | `npm run preview` | Serve the production build locally |
 | `npm run typecheck` | Type-check only |
+| `npm run test:rules` | Test `firestore.rules` on the Firestore emulator (needs Java and the Firebase CLI) |
 
 ## Project structure
 
@@ -165,7 +174,8 @@ src/
   hooks/useStudierCount.ts
   hooks/useTheme.ts     # light/dark toggle persisted to localStorage
   components/           # Header, landing page, dashboard cards, plan tree
-firestore.rules         # per-user isolation + anonymous counter rules
+firestore.rules         # per-user isolation, anonymous counter, Kubetopia rules
+tests/                  # rules tests, run on the emulator by `npm run test:rules`
 firebase.json           # Hosting config with SPA rewrite
 .env.example            # Firebase web config keys the app expects
 ```

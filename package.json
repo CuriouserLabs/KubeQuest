@@ -4,6 +4,9 @@
   "version": "1.0.0",
   "type": "module",
   "description": "Community progress tracker for the CKA (Certified Kubernetes Administrator) study plan",
+  "engines": {
+    "node": "^24.12.0"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
@@ -11,7 +14,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "firebase": "^12.16.0",
+    "firebase": "^13.5.1",
     "react": "^19.3.0",
     "react-dom": "^19.3.0"
   },
@@ -24,7 +27,8 @@
     "typescript": "~7.1.2",
     "vite": "^8.4.4"
   },
-  "overrides": {
-    "@grpc/grpc-js": "~1.13.7"
+  "allowScripts": {
+    "@firebase/util": false,
+    "protobufjs": false
   }
 }

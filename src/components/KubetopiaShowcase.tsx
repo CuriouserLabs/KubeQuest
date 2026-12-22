@@ -1,17 +1,48 @@
 const PLAY_URL = "https://play.kubequest.org";
 
+const GAME_FEATURES = [
+  { emoji: "⌨️", text: "A kubectl console" },
+  { emoji: "🧩", text: "Live YAML editor" },
+  { emoji: "📐", text: "Live architecture diagram" },
+  { emoji: "🏗️", text: "A 3D town that reacts" },
+  { emoji: "⭐", text: "12 missions, stars & leaderboards" },
+];
+
+const CAMPAIGNS = [
+  {
+    emoji: "🏙️",
+    title: "The City Campaign",
+    subtitle: "Path of the Cluster Admin",
+    track: "CKA-style",
+    text: "Blackouts, cursed deploys and NotReady nodes: cordon, drain, roll back and troubleshoot to keep Kubetopia running.",
+  },
+  {
+    emoji: "🏥",
+    title: "The Hospital Campaign",
+    subtitle: "Path of the App Developer",
+    track: "CKAD-style",
+    text: "Ship apps from YAML: ConfigMaps, Secrets, probes and rollouts. Land the hotfix before Code Blue.",
+  },
+];
+
 /**
  * The flagship product of the KubeQuest family: Kubetopia, the animated
  * Kubernetes simulator game. This is the banner that turns "here's a study
  * plan" into "…and here's where you go play what you learned." It deliberately
  * breaks out of the white-card rhythm with a bold gradient band so it reads as
  * the headline product, not a footnote link.
+ *
+ * `compact` is for screens too small to reach the full banner without
+ * scrolling: the landing page then puts it above the study plans, so it has to
+ * be short enough to leave them in sight.
  */
-export function KubetopiaShowcase() {
+export function KubetopiaShowcase({ compact = false }: { compact?: boolean }) {
+  if (compact) return <CompactShowcase />;
+
   return (
     <section aria-labelledby="kubetopia-heading" className="mt-12">
       <div className="relative overflow-hidden rounded-3xl border-[3px] border-kube-950/90 bg-gradient-to-br from-kube-600 via-kube-700 to-kube-900 shadow-cartoon dark:border-slate-300/25 dark:shadow-cartoon-dark">
-        {/* Floating cartoon scenery — purely decorative. */}
+        {/* Floating cartoon scenery, purely decorative. */}
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 select-none">
           <span className="absolute right-6 top-6 animate-float text-4xl opacity-70 sm:text-5xl">
             🏙️
@@ -43,21 +74,16 @@ export function KubetopiaShowcase() {
             </h2>
 
             <p className="mt-3 max-w-xl text-sm font-semibold text-kube-50/95 sm:text-base">
-              Kubetopia is a cartoon 3D island town where every building is a
-              node and every glowing crate is a pod. You&rsquo;re the on-call
-              engineer — type <strong>real <code>kubectl</code> commands</strong>{" "}
-              into a live cluster, fix the outages, and keep the townsfolk happy
-              before the meter bottoms out. It&rsquo;s where everything you study
-              here turns into muscle memory.
+              Kubetopia is a browser game, and you&rsquo;re the on-call engineer
+              for a cartoon island town. Type{" "}
+              <strong>real <code>kubectl</code> commands</strong> into a
+              simulated cluster, fix the outages, and watch it react as a live
+              architecture diagram or a 3D town. It&rsquo;s where everything you
+              study here turns into muscle memory.
             </p>
 
             <ul className="mt-5 flex flex-wrap gap-2">
-              {[
-                { emoji: "⌨️", text: "A real kubectl console" },
-                { emoji: "🧩", text: "Live YAML editor" },
-                { emoji: "🏗️", text: "A 3D town that reacts" },
-                { emoji: "⭐", text: "12 story missions, stars & scoring" },
-              ].map((f) => (
+              {GAME_FEATURES.map((f) => (
                 <li
                   key={f.text}
                   className="chip border-white/40 bg-white/15 text-white backdrop-blur-sm"
@@ -69,40 +95,78 @@ export function KubetopiaShowcase() {
             </ul>
 
             <div className="mt-6 flex flex-wrap items-center gap-3">
-              <a
-                href={PLAY_URL}
-                target="_blank"
-                rel="noreferrer"
-                className="cartoon-btn bg-amber-300 px-5 py-2.5 text-base text-kube-950 hover:bg-amber-200"
-              >
-                🎮 Play Kubetopia — save the city
-              </a>
+              <PlayButton />
               <span className="text-xs font-bold text-kube-100">
-                Free · same Google account as KubeQuest
+                Free · first missions need no sign-in
               </span>
             </div>
           </div>
 
-          {/* Campaign portals — mirror the CKA/CKAD tracks players study here. */}
+          {/* Campaign portals: mirror the CKA/CKAD tracks players study here. */}
           <div className="grid content-start gap-3">
-            <CampaignCard
-              emoji="🏙️"
-              title="The City Campaign"
-              subtitle="Path of the Cluster Admin"
-              track="CKA-style"
-              text="Blackouts, cursed deploys and NotReady nodes: cordon, drain, roll back and troubleshoot to keep Kubetopia running."
-            />
-            <CampaignCard
-              emoji="🏥"
-              title="The Hospital Campaign"
-              subtitle="Path of the App Developer"
-              track="CKAD-style"
-              text="Ship apps from YAML: ConfigMaps, Secrets, probes and rollouts — land the hotfix before Code Blue."
-            />
+            {CAMPAIGNS.map((c) => (
+              <CampaignCard key={c.title} {...c} />
+            ))}
           </div>
         </div>
       </div>
     </section>
+  );
+}
+
+/** The same pitch in a few lines, with the play button always in reach. */
+function CompactShowcase() {
+  return (
+    <section aria-labelledby="kubetopia-heading" className="mb-6">
+      <div className="relative overflow-hidden rounded-3xl border-[3px] border-kube-950/90 bg-gradient-to-br from-kube-600 via-kube-700 to-kube-900 p-4 text-white shadow-cartoon dark:border-slate-300/25 dark:shadow-cartoon-dark sm:px-6 md:flex md:items-center md:gap-6">
+        <div className="min-w-0 md:flex-1">
+          <p className="text-xs font-bold text-kube-100">
+            🎮 The KubeQuest flagship game
+          </p>
+          <h2
+            id="kubetopia-heading"
+            className="mt-1 font-display text-xl font-extrabold leading-tight sm:text-2xl"
+          >
+            Run a whole city on Kubernetes in{" "}
+            <span className="text-amber-300">Kubetopia</span> 🏙️
+          </h2>
+          <p className="mt-1 text-sm font-semibold text-kube-50/95">
+            Fix outages in a simulated cluster with real <code>kubectl</code>{" "}
+            commands, and watch it react as a live diagram or a 3D town.
+          </p>
+          <ul className="mt-3 hidden flex-wrap gap-2 sm:flex">
+            {CAMPAIGNS.map((c) => (
+              <li
+                key={c.title}
+                className="chip border-white/40 bg-white/15 text-white backdrop-blur-sm"
+              >
+                <span aria-hidden="true">{c.emoji}</span>
+                {c.title} · {c.track}
+              </li>
+            ))}
+          </ul>
+        </div>
+        <div className="mt-3 flex shrink-0 flex-col items-start gap-1.5 md:mt-0 md:items-center">
+          <PlayButton />
+          <span className="text-xs font-bold text-kube-100">
+            Free · start without signing in
+          </span>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function PlayButton() {
+  return (
+    <a
+      href={PLAY_URL}
+      target="_blank"
+      rel="noreferrer"
+      className="cartoon-btn bg-amber-300 px-5 py-2.5 text-base text-kube-950 hover:bg-amber-200"
+    >
+      🎮 Play Kubetopia
+    </a>
   );
 }
 

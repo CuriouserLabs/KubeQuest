@@ -1,8 +1,17 @@
 import { TRACKS } from "../data/tracks";
+import { useMediaQuery } from "../hooks/useMediaQuery";
 import type { TrackData } from "../types";
 import { navigateTo } from "../utils/routing";
 import { overallCounts, percent, type CompletedSet } from "../utils/progress";
 import { KubetopiaShowcase } from "./KubetopiaShowcase";
+
+/**
+ * Screens where the full Kubetopia banner shows below the study plans without
+ * scrolling. On narrower ones (phones, portrait tablets) the plan cards push it
+ * down, and on shorter ones (most laptops, once the browser's own bars are taken
+ * off) it falls under the fold. Those get the compact banner above the plans.
+ */
+const FULL_BANNER_FITS = "(min-width: 64rem) and (min-height: 56rem)";
 
 interface LandingPageProps {
   completed: CompletedSet;
@@ -15,20 +24,30 @@ interface LandingPageProps {
  * honest CKA-vs-CKAD briefing so students pick the right exam for their goal.
  */
 export function LandingPage({ completed, signedIn, studierCount }: LandingPageProps) {
+  const fullBanner = useMediaQuery(FULL_BANNER_FITS);
+
   return (
     <div>
       {/* Hero */}
-      <section className="py-8 text-center sm:py-12">
-        <h1 className="font-display text-3xl font-extrabold leading-tight sm:text-5xl">
+      <section className={`text-center ${fullBanner ? "py-12" : "py-5"}`}>
+        <h1
+          className={`font-display font-extrabold leading-tight ${
+            fullBanner ? "text-5xl" : "text-2xl sm:text-4xl"
+          }`}
+        >
           Chart your course to a{" "}
           <span className="text-kube-600 dark:text-kube-300">
             Kubernetes certification
           </span>{" "}
           ☸️
         </h1>
-        <p className="mx-auto mt-4 max-w-2xl text-sm font-semibold text-slate-600 dark:text-slate-300 sm:text-base">
+        <p
+          className={`mx-auto max-w-2xl text-sm font-semibold text-slate-600 dark:text-slate-300 sm:text-base ${
+            fullBanner ? "mt-4" : "mt-2"
+          }`}
+        >
           KubeQuest gives you a realistic, part-time study plan for the CKA and
-          CKAD exams — with progress tracking, a &ldquo;ready to book?&rdquo;
+          CKAD exams, with progress tracking, a &ldquo;ready to book?&rdquo;
           signal, and skill checks to prove the knowledge stuck. Free and open
           source; sign in with Google to sync your progress across devices.
         </p>
@@ -40,6 +59,8 @@ export function LandingPage({ completed, signedIn, studierCount }: LandingPagePr
           </p>
         )}
       </section>
+
+      {!fullBanner && <KubetopiaShowcase compact />}
 
       {/* Track cards */}
       <section aria-labelledby="tracks-heading" className="mt-2">
@@ -59,7 +80,7 @@ export function LandingPage({ completed, signedIn, studierCount }: LandingPagePr
       </section>
 
       {/* Flagship product: the Kubetopia game */}
-      <KubetopiaShowcase />
+      {fullBanner && <KubetopiaShowcase />}
 
       {/* What you get */}
       <section aria-labelledby="features-heading" className="mt-10">
@@ -83,12 +104,12 @@ export function LandingPage({ completed, signedIn, studierCount }: LandingPagePr
           <FeatureCard
             emoji="🚦"
             title="A readiness bar"
-            text="Clear criteria that light up as you complete the work — book the exam when every light is on."
+            text="Clear criteria that light up as you complete the work. Book the exam when every light is on."
           />
           <FeatureCard
             emoji="🧪"
             title="Skill checks"
-            text="Per-step quizzes and command drills verified right in the browser — validate before you tick."
+            text="Per-step quizzes and command drills verified right in the browser. Validate before you tick."
           />
         </div>
       </section>
@@ -99,7 +120,7 @@ export function LandingPage({ completed, signedIn, studierCount }: LandingPagePr
           id="compare-heading"
           className="mb-2 font-display text-2xl font-extrabold"
         >
-          🤔 CKA vs CKAD — which exam is for you?
+          🤔 CKA vs CKAD: which exam is for you?
         </h2>
         <p className="mb-4 max-w-3xl text-sm font-semibold text-slate-600 dark:text-slate-300">
           Both are 2-hour, 100% hands-on, proctored exams from the Linux
@@ -117,10 +138,10 @@ export function LandingPage({ completed, signedIn, studierCount }: LandingPagePr
                   &nbsp;
                 </th>
                 <th scope="col" className="p-4 font-display text-base font-extrabold text-kube-700 dark:text-kube-300">
-                  🛠️ CKA — Administrator
+                  🛠️ CKA: Administrator
                 </th>
                 <th scope="col" className="p-4 font-display text-base font-extrabold text-kube-700 dark:text-kube-300">
-                  🧑‍💻 CKAD — Application Developer
+                  🧑‍💻 CKAD: Application Developer
                 </th>
               </tr>
             </thead>
@@ -161,7 +182,7 @@ export function LandingPage({ completed, signedIn, studierCount }: LandingPagePr
             points={[
               "You run (or want to run) clusters: platform, DevOps, SRE.",
               "\"The node is NotReady\" sounds like your problem to fix.",
-              "You want the CKS later — CKA is its prerequisite.",
+              "You want the CKS later. The CKA is its prerequisite.",
             ]}
           />
           <AdviceCard
@@ -169,7 +190,7 @@ export function LandingPage({ completed, signedIn, studierCount }: LandingPagePr
             title="Take the CKAD if…"
             points={[
               "You build apps and Kubernetes is where they run.",
-              "You care about manifests, probes and rollouts — not kubeadm.",
+              "You care about manifests, probes and rollouts, not kubeadm.",
               "You want a strong cert on the shortest realistic timeline.",
             ]}
           />
@@ -177,7 +198,7 @@ export function LandingPage({ completed, signedIn, studierCount }: LandingPagePr
             emoji="🏆"
             title="Doing both?"
             points={[
-              "They overlap a lot — kubectl speed, workloads, networking.",
+              "They overlap a lot: kubectl speed, workloads, networking.",
               "Most people find CKAD the gentler on-ramp; take it first, then add the CKA's cluster-admin depth.",
               "Your progress here tracks each plan separately.",
             ]}

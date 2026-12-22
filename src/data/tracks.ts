@@ -67,7 +67,7 @@ export const TRACKS: TrackData[] = [
     heroTagline:
       "A realistic, part-time plan for busy engineers: about 6–8 hours a week over 8 weeks. The week boundaries matter less than finishing every hands-on checkpoint.",
     landingBlurb:
-      "The cluster operator's exam: build, upgrade, secure and — above all — troubleshoot Kubernetes clusters themselves.",
+      "The cluster operator's exam: build, upgrade, secure and, above all, troubleshoot Kubernetes clusters themselves.",
     domains: ckaPlan.DOMAINS,
     weeks: ckaPlan.WEEKS,
     readiness: ckaPlan.READINESS,
@@ -89,7 +89,7 @@ export const TRACKS: TrackData[] = [
     heroTagline:
       "A realistic, part-time plan for busy developers: about 6 hours a week over 6 weeks. The week boundaries matter less than finishing every hands-on checkpoint.",
     landingBlurb:
-      "The developer's exam: design, configure, deploy and debug applications that run on Kubernetes — fast.",
+      "The developer's exam: design, configure, deploy and debug applications that run on Kubernetes, fast.",
     domains: ckadPlan.DOMAINS,
     weeks: ckadPlan.WEEKS,
     readiness: ckadPlan.READINESS,

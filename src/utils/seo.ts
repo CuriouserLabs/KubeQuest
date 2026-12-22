@@ -10,7 +10,7 @@ import { routeToPath, type AppRoute } from "./routing";
 
 const ORIGIN = "https://kubequest.org";
 
-const LANDING_TITLE = "KubeQuest — CKA & CKAD Study Plans & Progress Tracker";
+const LANDING_TITLE = "KubeQuest: CKA & CKAD Study Plans & Progress Tracker";
 const LANDING_DESCRIPTION =
   "Free, open-source study plans and progress trackers for the CKA and CKAD Kubernetes certifications: realistic part-time plans, domain-weighted readiness, and hands-on skill checks.";
 
